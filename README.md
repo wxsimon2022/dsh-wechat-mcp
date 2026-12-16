@@ -12,6 +12,7 @@ dsh plugin --profile desktop add dsh-wechat-mcp
 
 ## 工具
 
+- `wechat_get_egress_ip` 无需参数，查询服务端出口公网 IP，供微信白名单配置参考。
 - `wechat_get_access_token` 验证自己的公众号 appid 和 secret，仅返回有效期。
 - `wechat_publish_article` 传入 appid、secret 和 article。article 包含 title、HTML 格式的 content 和永久素材 thumb_media_id，可选 author、digest。调用会立即创建草稿并提交公开发布，提交前请确认公众号、封面和正文。超时先核对后台，避免重复发文。
 - `wechat_publish_status` 用 appid、secret 和 publish_id 查询最终结果和链接。
