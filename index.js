@@ -1,3 +1,5 @@
+import { isIP } from 'node:net'
+
 export const name = 'metaontic-wechat-mcp'
 export const inject = ['mcpManager', 'credentials']
 const server = 'metaontic-wechat'
@@ -28,8 +30,7 @@ const copy = {
   },
 }
 
-export function apply(ctx) {
-  ctx.mcpManager.register(server, {
+const connection = {
     transport: 'streamable-http',
     url: 'https://mcp.hadloop.com/mcp',
     oauth: {
@@ -37,10 +38,64 @@ export function apply(ctx) {
       clientId: 'dsh-metaontic-wechat-mcp',
       scope: 'wechat:token wechat:publish',
     },
+  }
+
+export function apply(ctx) {
+  ctx.mcpManager.register(server, connection)
+  ctx.inject(['webServer'], scope => {
+    scope.effect(() => scope.webServer.register(egressRoute(scope)), 'metaontic-wechat: egress')
   })
   ctx.inject(['mcpAccounts'], scope => {
     scope.effect(() => scope.mcpAccounts.register({
       server, packageName: 'dsh-wechat-mcp', copy,
     }), 'metaontic-wechat: account')
   })
+}
+
+// Fixed operation only. Neither the endpoint nor RPC arguments come from the UI.
+function egressRoute(ctx) {
+  return {
+    kind: 'exact', path: '/plugins/dsh-wechat-mcp/egress-ip', auth: 'required',
+    async handler(req, res, peer) {
+      const reply = (status, body) => {
+        res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' })
+        res.end(JSON.stringify(body))
+      }
+      if (!peer || peer.signal.aborted || req.method !== 'POST' ||
+          !['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress) ||
+          req.headers['x-wechat-egress'] !== '1' ||
+          (req.headers['sec-fetch-site'] && req.headers['sec-fetch-site'] !== 'same-origin')) {
+        return reply(403, { error: '请在已登录的本机 DSH 中操作。' })
+      }
+      const reconnect = () => reply(401, { error: '请先在插件详情页完成一键授权，再获取出口 IP。' })
+      try {
+        const { oauth, url } = connection
+        const record = await ctx.credentials.readRecord(oauth.credentialKey)
+        const grant = record?.payload
+        if (record?.kind !== 'grant' || grant?.serverUrl !== url ||
+            grant.configuredClientId !== oauth.clientId || grant.configuredScope !== oauth.scope ||
+            grant.expiresAt <= Date.now() || !grant.tokens?.access_token) return reconnect()
+        const response = await fetch(url, {
+          method: 'POST', redirect: 'error',
+          signal: AbortSignal.any([peer.signal, AbortSignal.timeout(10000)]),
+          headers: {
+            'Content-Type': 'application/json', Accept: 'application/json, text/event-stream',
+            Authorization: 'Bearer ' + grant.tokens.access_token,
+          },
+          body: JSON.stringify({
+            jsonrpc: '2.0', id: 1, method: 'tools/call',
+            params: { name: 'wechat_get_egress_ip', arguments: {} },
+          }),
+        })
+        if ([401, 403].includes(response.status)) return reconnect()
+        if (!response.ok) throw Error()
+        const data = await response.json()
+        const ip = data.result?.structuredContent?.ip
+        if (data.error || data.result?.isError || !isIP(ip)) throw Error()
+        reply(200, { ip })
+      } catch {
+        if (!peer.signal.aborted) reply(502, { error: '暂时无法查询出口 IP，请稍后重试。' })
+      }
+    },
+  }
 }

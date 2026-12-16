@@ -7,7 +7,7 @@ test('registers a public OAuth client and matching plugin account', () => {
   const context = {
     mcpManager: { register(name, config) { entry = { name, config } } },
     mcpAccounts: { register(value) { account = value; return () => { removed = true } } },
-    inject(names, callback) { assert.deepEqual(names, ['mcpAccounts']); callback(this) },
+    inject(names, callback) { if (names.includes('mcpAccounts')) callback(this) },
     effect(start) { dispose = start() },
   }
   apply(context)
