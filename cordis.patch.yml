@@ -1,0 +1,5 @@
+- insert:
+    - id: metaontic-wechat-mcp
+      name: dsh-wechat-mcp
+      inject: [credentials]
+

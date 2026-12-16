@@ -1,0 +1,12 @@
+{
+  "name":"dsh-wechat-mcp",
+  "version":"0.1.0",
+  "description":"MetaOntic 微信公众号发布助手 · DSH 原生授权、创建草稿并发布文章、查询发布结果",
+  "keywords":["dsh","deepseek-harness","dsh-plugin","wechat","mcp","微信公众号"],
+  "type":"module",
+  "main":"./index.js",
+  "files":["index.js","cordis.patch.yml"],
+  "dsh":{"bundle":{"patch":"./cordis.patch.yml"}},
+  "engines":{"node":">=22.19.0","dsh":">=0.2.3-alpha.1 <0.4.0"},
+  "scripts":{"test":"node --test test.mjs"}
+}
