@@ -55,3 +55,43 @@ test('only the fixed IP query uses the bound grant, never exposing it to the pan
   await run()
   assert.equal(status, 403)
 })
+
+test('egress panel coexists with native account config only on the WeChat bundle', async () => {
+  const { readFile } = await import('node:fs/promises')
+  const { runInNewContext } = await import('node:vm')
+  const source = await readFile(new URL('./client.js', import.meta.url), 'utf8')
+  let entry
+  runInNewContext(source, { window: { __ModuleLoader__: { load(value) { entry = value } } } })
+  const client = entry.factory(() => ({ createElement: component => component.name }))
+  let render
+  client.apply({
+    effect: fn => fn(),
+    slots: {
+      inject(name, fn) {
+        assert.equal(name, 'plugins.detail.section')
+        return fn()
+      },
+      register(options, fn) {
+        assert.equal(options.name, 'plugins.detail.section')
+        assert.equal(options.id, 'dsh-wechat-mcp-egress')
+        assert.equal(options.key, undefined)
+        render = fn
+      },
+    },
+  })
+  const panel = (kind, name) => render({ subject: { kind, pkg: { name } } })
+  assert.equal(panel('bundle', 'dsh-wechat-mcp'), 'EgressPanel')
+  assert.equal(panel('row', 'dsh-wechat-mcp'), null)
+  assert.equal(panel('bundle', 'other'), null)
+})
+
+test('release versions carry at patch 100 and minor 10', async () => {
+  const { nextVersion } = await import('./next-version.mjs')
+  assert.equal(nextVersion('0.1.1'), '0.1.2')
+  assert.equal(nextVersion('0.1.98'), '0.1.99')
+  assert.equal(nextVersion('0.1.99'), '0.2.0')
+  assert.equal(nextVersion('12.9.99'), '13.0.0')
+  for (const invalid of ['0.1.100', '1.10.0', '0.0.0-stage']) {
+    assert.throws(() => nextVersion(invalid))
+  }
+})

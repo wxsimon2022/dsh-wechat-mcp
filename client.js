@@ -1,6 +1,6 @@
 ;(() => {
   const id = 'dsh-wechat-mcp'
-  const slot = 'plugins.bundle.config'
+  const slot = 'plugins.detail.section'
   window.__ModuleLoader__.load({
     id,
     factory(require) {
@@ -60,7 +60,8 @@
         inject: ['slots'],
         apply(ctx) {
           ctx.effect(() => ctx.slots.inject(slot, () =>
-            ctx.slots.register({ name: slot, key: id }, EgressPanel)), id)
+            ctx.slots.register({ name: slot, id: id + '-egress' }, ({ subject }) =>
+              subject.kind === 'bundle' && subject.pkg.name === id ? h(EgressPanel) : null)), id)
         },
       }
     },
