@@ -39,5 +39,9 @@
     ".": "./index.js",
     "./client": "./client.js",
     "./package.json": "./package.json"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+ssh://git@github.com/wxsimon2022/dsh-wechat-mcp.git"
   }
 }

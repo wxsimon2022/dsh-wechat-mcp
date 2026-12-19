@@ -1,3 +1,5 @@
+<img src="./logo.png" width="96" alt="微信公众号发布助手">
+
 # 微信公众号发布助手 · MetaOntic
 
 在 DeepSeek Harness 插件详情页点击「一键授权」，在本机浏览器确认后返回 DSH。每次授权自动创建一个有效期 30 天的 MCP 密钥，由 DSH 凭据服务保存。无需手动填写 MCP 密钥。
